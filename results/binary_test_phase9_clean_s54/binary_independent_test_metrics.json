@@ -1,0 +1,112 @@
+{
+  "evaluation": "binary_independent_test_checkpoint_evaluation",
+  "binary_label_mapping": {
+    "original_Label_id_0": "Benign (0)",
+    "original_Label_id_1_to_6": "Attack (1)"
+  },
+  "test_set_used_for_training_or_calibration": false,
+  "test_split_history_note": "The split was not used by the binary training or calibration runs. It was examined in earlier seven-class project analyses, so describe it as a held-out binary evaluation split, not as historically unseen.",
+  "checkpoint_path": "E:\\IoMT_FL_IDS_TRFA\\results\\phase9_clean_control_client07_p0.2000_s54_ps2028_binary_clean_s54\\phase9_round_10.pt",
+  "checkpoint_round": 10,
+  "training_seed": 54,
+  "device": "cpu",
+  "test_directory": "E:\\IoMT_FL_IDS_TRFA\\data\\processed\\normalized_v1\\test",
+  "test_files": {
+    "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet": 45064,
+    "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet": 57440,
+    "Friday-WorkingHours-Morning.pcap_ISCX.csv.parquet": 38076,
+    "Monday-WorkingHours.pcap_ISCX.csv.parquet": 105786,
+    "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.parquet": 57832,
+    "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.parquet": 34210,
+    "Tuesday-WorkingHours.pcap_ISCX.csv.parquet": 89029,
+    "Wednesday-workingHours.pcap_ISCX.csv.parquet": 138136
+  },
+  "test_records": 565573,
+  "number_of_features": 78,
+  "number_of_binary_classes": 2,
+  "binary_class_counts": {
+    "Benign": 454264,
+    "Attack": 111309
+  },
+  "accuracy": 0.961021830957277,
+  "balanced_accuracy": 0.9271717986901908,
+  "macro_f1": 0.9369305116422423,
+  "weighted_f1": 0.9605672972685839,
+  "per_binary_class_metrics": {
+    "Benign": {
+      "precision": 0.9689275895664401,
+      "recall": 0.9829944701759329,
+      "f1": 0.9759103421070173,
+      "support": 454264
+    },
+    "Attack": {
+      "precision": 0.9262276295433275,
+      "recall": 0.8713491272044489,
+      "f1": 0.8979506811774672,
+      "support": 111309
+    }
+  },
+  "benign_false_alarm_count": 7725,
+  "benign_false_alarm_rate": 0.017005529824067063,
+  "attack_to_benign_missed_count": 14320,
+  "attack_to_benign_missed_rate": 0.12865087279555112,
+  "true_negative": 446539,
+  "false_positive": 7725,
+  "false_negative": 14320,
+  "true_positive": 96989,
+  "confusion_matrix_rows_true_columns_predicted": [
+    [
+      446539,
+      7725
+    ],
+    [
+      14320,
+      96989
+    ]
+  ],
+  "per_original_attack_category": {
+    "1": {
+      "class_name": "Bot",
+      "support": 391,
+      "detected_as_attack": 95,
+      "missed_as_benign": 296,
+      "attack_recall": 0.24296675191815856
+    },
+    "2": {
+      "class_name": "DoS",
+      "support": 75949,
+      "detected_as_attack": 64765,
+      "missed_as_benign": 11184,
+      "attack_recall": 0.8527432882592266
+    },
+    "3": {
+      "class_name": "Infiltration",
+      "support": 7,
+      "detected_as_attack": 0,
+      "missed_as_benign": 7,
+      "attack_recall": 0.0
+    },
+    "4": {
+      "class_name": "PortScan",
+      "support": 31760,
+      "detected_as_attack": 31294,
+      "missed_as_benign": 466,
+      "attack_recall": 0.9853274559193954
+    },
+    "5": {
+      "class_name": "Web Attack",
+      "support": 436,
+      "detected_as_attack": 2,
+      "missed_as_benign": 434,
+      "attack_recall": 0.0045871559633027525
+    },
+    "6": {
+      "class_name": "Brute Force",
+      "support": 2766,
+      "detected_as_attack": 833,
+      "missed_as_benign": 1933,
+      "attack_recall": 0.30115690527838035
+    }
+  },
+  "interpretation_note": "Inference-only evaluation of the supplied binary checkpoint. Do not use these results to tune the model or defense threshold."
+}
