@@ -101,6 +101,8 @@ def build_test_table() -> pd.DataFrame:
             "Balanced accuracy (%)": 100 * m["balanced_accuracy"],
             "Macro F1 (%)": 100 * m["macro_f1"],
             "Weighted F1 (%)": 100 * m["weighted_f1"],
+            "ROC AUC (%)": (100 * m["roc_auc"]) if m.get("roc_auc") is not None else None,
+            "Average precision (%)": (100 * m["average_precision"]) if m.get("average_precision") is not None else None,
             "Attack precision (%)": 100 * attack["precision"],
             "Attack recall (%)": 100 * attack["recall"],
             "Benign false-alarm rate (%)": 100 * m["benign_false_alarm_rate"],
@@ -351,6 +353,53 @@ def plot_calibrated_scores() -> None:
     save_figure(fig, "figure_5_calibrated_detection_timeline")
 
 
+def plot_roc_pr_curves() -> bool:
+    cases = [
+        ("Client 7 / seed 57 — no defense", "test_c07_nodef"),
+        ("Client 7 / seed 57 — CCTRT", "test_c07_cctrt"),
+        ("Client 5 / seed 58 — no defense", "test_c05_nodef"),
+        ("Client 5 / seed 58 — CCTRT", "test_c05_cctrt"),
+    ]
+    reports = [(label, read_json(key)) for label, key in cases]
+    if any(
+        report.get("roc_curve_points") is None
+        or report.get("precision_recall_curve_points") is None
+        or report.get("roc_auc") is None
+        or report.get("average_precision") is None
+        for _, report in reports
+    ):
+        return False
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.2))
+    for label, report in reports:
+        roc = report["roc_curve_points"]
+        pr = report["precision_recall_curve_points"]
+        axes[0].plot(
+            roc["x"], roc["y"],
+            label=f"{label} (AUC={report['roc_auc']:.3f})"
+        )
+        axes[1].plot(
+            pr["x"], pr["y"],
+            label=f"{label} (AP={report['average_precision']:.3f})"
+        )
+
+    prevalence = reports[0][1]["binary_class_counts"]["Attack"] / reports[0][1]["test_records"]
+    axes[0].plot([0, 1], [0, 1], linestyle="--", label="Chance")
+    axes[0].set_xlabel("False positive rate")
+    axes[0].set_ylabel("True positive rate")
+    axes[0].set_title("ROC curves")
+    axes[0].grid(alpha=0.25)
+    axes[1].axhline(prevalence, linestyle="--", label=f"Attack prevalence = {prevalence:.3f}")
+    axes[1].set_xlabel("Recall")
+    axes[1].set_ylabel("Precision")
+    axes[1].set_title("Precision–recall curves")
+    axes[1].grid(alpha=0.25)
+    axes[0].legend(fontsize=7, loc="lower right")
+    axes[1].legend(fontsize=7, loc="best")
+    save_figure(fig, "figure_7_roc_and_precision_recall_curves")
+    return True
+
+
 def plot_accepted_clients() -> None:
     scenarios = [
         ("Client 7 / seed 57", "attack_c07_rounds"),
@@ -405,6 +454,7 @@ def main() -> int:
     plot_round_trajectories()
     plot_calibrated_scores()
     plot_accepted_clients()
+    roc_pr_created = plot_roc_pr_curves()
 
     notes = [
         "# Paper results package",
@@ -419,6 +469,7 @@ def main() -> int:
         "- Table 5: round-wise validation and aggregation trajectory (full data in CSV).",
         "- Table 6 and Figure 2: confusion-matrix counts and matrices.",
         "- Figures 1, 3, 4, 5 and 6: performance, class-wise recall, training trajectory, detector timeline and accepted clients.",
+        "- Figure 7: test-set ROC and precision-recall curves. It is generated after the evaluator has been rerun to save continuous attack probabilities.",
         "",
         "## Interpretation cautions",
         "- Client 7/seed 57 and client 5/seed 58 are separate paired scenarios; do not pool them as repeated-seed averages.",
@@ -435,7 +486,7 @@ def main() -> int:
 
     print("Paper-ready tables and figures generated in:", OUT)
     print("Tables: 6 (CSV + Markdown)")
-    print("Figures: 6 (300-DPI PNG + PDF)")
+    print("Figures:", "7" if roc_pr_created else "6 (ROC/PR pending refreshed test evaluations)", "(300-DPI PNG + PDF)")
     print("No model training, calibration or test-set tuning was performed.")
     return 0
 
