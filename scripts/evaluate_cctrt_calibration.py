@@ -34,20 +34,43 @@ def main() -> int:
     target = args.target_client if args.target_client is not None else metadata.get("malicious_client")
     onset = args.attack_start_round if args.attack_start_round is not None else metadata.get("attack_start_round")
 
+    # Do not apply a binary calibration profile to a seven-class or
+    # differently configured run. Metadata must declare the exact task.
+    required_binary_metadata = {
+        "classification_task",
+        "model_config",
+        "local_epochs",
+        "learning_rate",
+        "batch_size",
+        "partition_seed",
+        "dirichlet_alpha",
+        "rounds",
+        "clients",
+    }
+    missing = required_binary_metadata.difference(metadata)
+    if missing:
+        raise ValueError(
+            "Score metadata is missing required experiment-compatibility fields: "
+            f"{sorted(missing)}"
+        )
+    if metadata["classification_task"] != "binary_benign_vs_attack":
+        raise ValueError("This evaluator expects a binary benign-versus-attack run.")
+    if metadata["model_config"] != {"input_features": 78, "num_classes": 2}:
+        raise ValueError("Score metadata does not describe the expected 78-feature, 2-class model.")
+
     calibration = load_calibration(
         args.calibration,
-        expected_partition_seed=(
-            int(metadata["partition_seed"]) if metadata.get("partition_seed") is not None else None
-        ),
-        expected_alpha=(
-            float(metadata["dirichlet_alpha"]) if metadata.get("dirichlet_alpha") is not None else None
-        ),
-        expected_rounds=(
-            int(metadata["rounds"]) if metadata.get("rounds") is not None else None
-        ),
-        expected_clients=(
-            int(metadata["clients"]) if metadata.get("clients") is not None else None
-        ),
+        expected_partition_seed=int(metadata["partition_seed"]),
+        expected_alpha=float(metadata["dirichlet_alpha"]),
+        expected_rounds=int(metadata["rounds"]),
+        expected_clients=int(metadata["clients"]),
+        expected_classification_task=metadata["classification_task"],
+        expected_model_config=metadata["model_config"],
+        expected_training_configuration={
+            "local_epochs": int(metadata["local_epochs"]),
+            "learning_rate": float(metadata["learning_rate"]),
+            "batch_size": int(metadata["batch_size"]),
+        },
     )
     evaluation_seed = metadata.get("training_seed")
     if evaluation_seed is not None and int(evaluation_seed) in [
