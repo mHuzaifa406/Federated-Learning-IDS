@@ -24,6 +24,10 @@ from sklearn.metrics import (
     confusion_matrix,
     f1_score,
     precision_recall_fscore_support,
+    roc_auc_score,
+    average_precision_score,
+    roc_curve,
+    precision_recall_curve,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +99,7 @@ def evaluate_checkpoint(
 
     original_y_parts: list[np.ndarray] = []
     prediction_parts: list[np.ndarray] = []
+    attack_score_parts: list[np.ndarray] = []
     file_records: dict[str, int] = {}
     total_records = 0
     original_class_support = np.zeros(7, dtype=np.int64)
@@ -121,6 +126,7 @@ def evaluate_checkpoint(
             raise ValueError(f"{parquet_path.name} contains labels outside 0..6.")
 
         predictions_for_file: list[np.ndarray] = []
+        attack_scores_for_file: list[np.ndarray] = []
         with torch.inference_mode():
             for start in range(0, len(original_y), int(batch_size)):
                 batch_x = torch.from_numpy(x[start:start + int(batch_size)])
@@ -129,18 +135,25 @@ def evaluate_checkpoint(
                     raise ValueError(
                         f"Checkpoint produced unexpected output shape: {tuple(logits.shape)}"
                     )
+                probabilities = torch.softmax(logits, dim=1)
                 predictions_for_file.append(
                     torch.argmax(logits, dim=1).cpu().numpy().astype(np.int64)
                 )
+                attack_scores_for_file.append(
+                    probabilities[:, 1].cpu().numpy().astype(np.float64)
+                )
 
         predictions = np.concatenate(predictions_for_file)
+        attack_scores = np.concatenate(attack_scores_for_file)
         original_y_parts.append(original_y)
         prediction_parts.append(predictions)
+        attack_score_parts.append(attack_scores)
         original_class_support += np.bincount(original_y, minlength=7)
         total_records += int(len(original_y))
         file_records[parquet_path.name] = int(len(original_y))
 
-        del frame, x, original_y, predictions, predictions_for_file
+        del frame, x, original_y, predictions, attack_scores
+        del predictions_for_file, attack_scores_for_file
 
     if total_records != int(expected_records):
         raise ValueError(
@@ -150,7 +163,29 @@ def evaluate_checkpoint(
     original_y = np.concatenate(original_y_parts)
     y_true = (original_y != 0).astype(np.int64)
     y_pred = np.concatenate(prediction_parts)
+    y_score = np.concatenate(attack_score_parts)
     labels = np.array([0, 1], dtype=np.int64)
+    if not np.isfinite(y_score).all() or np.any((y_score < 0) | (y_score > 1)):
+        raise ValueError("Model attack probabilities must be finite and within [0, 1].")
+
+    # Exact summary areas are calculated from all test records. Curves are
+    # thinned only for compact JSON storage and plotting.
+    roc_auc = float(roc_auc_score(y_true, y_score))
+    average_precision = float(average_precision_score(y_true, y_score))
+    fpr_curve, tpr_curve, _ = roc_curve(y_true, y_score, drop_intermediate=True)
+    pr_precision, pr_recall, _ = precision_recall_curve(y_true, y_score)
+
+    def compact_curve(x_values: np.ndarray, y_values: np.ndarray, max_points: int = 1001) -> dict[str, list[float]]:
+        indices = np.unique(
+            np.linspace(0, len(x_values) - 1, min(max_points, len(x_values)), dtype=int)
+        )
+        return {
+            "x": x_values[indices].astype(float).tolist(),
+            "y": y_values[indices].astype(float).tolist(),
+        }
+
+    roc_curve_points = compact_curve(fpr_curve, tpr_curve)
+    pr_curve_points = compact_curve(pr_recall, pr_precision)
 
     precision, recall, f1, support = precision_recall_fscore_support(
         y_true, y_pred, labels=labels, zero_division=0
@@ -221,6 +256,10 @@ def evaluate_checkpoint(
         "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
         "weighted_f1": float(f1_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)),
+        "roc_auc": roc_auc,
+        "average_precision": average_precision,
+        "roc_curve_points": roc_curve_points,
+        "precision_recall_curve_points": pr_curve_points,
         "per_binary_class_metrics": {
             BINARY_NAMES[index]: {
                 "precision": float(precision[index]),
