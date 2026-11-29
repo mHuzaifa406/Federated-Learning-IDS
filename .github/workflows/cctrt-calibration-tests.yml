@@ -20,8 +20,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install calibration-test dependencies
-        run: python -m pip install numpy pandas
+        run: python -m pip install numpy pandas matplotlib
       - name: Compile project Python files
         run: python -m compileall -q trfa scripts
       - name: Run calibration unit tests
         run: python -m unittest scripts.test_cctrt_calibration -v
+      - name: Generate and validate paper tables and figures
+        run: python -m scripts.generate_paper_results
