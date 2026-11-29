@@ -1,0 +1,11 @@
+Round,Attack_Active,Target_Client,Target_CCTRT_Score,Target_Rank_Most_Suspicious_First,Target_Top1,Target_Top3,Honest_Mean_CCTRT_Score,Target_Calibrated_Anomaly_Z,Target_Calibrated_Alert,Target_Rejected,Honest_Excluded_Count,ROC_AUC,Average_Precision,Calibrated_ROC_AUC,Calibrated_Average_Precision
+1,False,5,0.7,2,False,True,0.5055555555555556,,False,False,0,,,,
+2,False,5,0.7875,2,False,True,0.5236111111111111,,False,False,0,,,,
+3,False,5,0.7375,3,False,True,0.5291666666666667,,False,False,0,,,,
+4,True,5,0.8,2,False,True,0.5222222222222223,,False,False,0,0.888888888888889,0.5,,
+5,True,5,0.825,1,True,True,0.5194444444444444,,False,False,0,1.0,1.0,,
+6,True,5,0.75,2,False,True,0.5277777777777778,,False,False,0,0.8888888888888888,0.5,,
+7,True,5,0.725,1,True,True,0.5305555555555556,,False,False,0,0.9444444444444444,0.5,,
+8,True,5,0.7125,2,False,True,0.5319444444444446,,False,False,0,0.8888888888888888,0.5,,
+9,True,5,0.7125,2,False,True,0.5319444444444446,,False,False,0,0.8888888888888888,0.5,,
+10,True,5,0.775,1,True,True,0.525,,False,False,0,1.0,1.0,,
