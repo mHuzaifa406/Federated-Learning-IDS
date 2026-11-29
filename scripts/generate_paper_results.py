@@ -40,8 +40,20 @@ FILES = {
 }
 
 
+CURVE_FILE_OVERRIDES = {
+    "test_c07_nodef": "paper_test_curve_exports/client07_nodef_s57/binary_independent_test_metrics.json",
+    "test_c07_cctrt": "paper_test_curve_exports/client07_cctrt_s57/binary_independent_test_metrics.json",
+    "test_c05_nodef": "paper_test_curve_exports/client05_nodef_s58/binary_independent_test_metrics.json",
+    "test_c05_cctrt": "paper_test_curve_exports/client05_cctrt_s58/binary_independent_test_metrics.json",
+}
+
+
 def read_json(key: str) -> dict[str, Any]:
-    path = RESULTS / FILES[key]
+    # Prefer refreshed inference reports containing ROC/PR curves when they
+    # exist; otherwise use the already committed metric reports.
+    override = CURVE_FILE_OVERRIDES.get(key)
+    override_path = RESULTS / override if override else None
+    path = override_path if override_path is not None and override_path.is_file() else RESULTS / FILES[key]
     if not path.is_file():
         raise FileNotFoundError(f"Required result file is missing: {path}")
     with path.open("r", encoding="utf-8") as handle:
@@ -223,6 +235,55 @@ def build_configuration_table() -> pd.DataFrame:
         ("Attack scenarios", "20% label-flipping; client 7 and client 5; onset round 4"),
         ("Independent binary test split", "565,573 records; Benign 454,264; Attack 111,309"),
     ], columns=["Experimental setting", "Value"])
+
+
+def plot_methodology_overview() -> None:
+    """Draw the implemented Phase 9 pipeline, not an aspirational design."""
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+    stages = [
+        ("CIC-IDS-2017", "78 input features"),
+        ("Preprocessing", "Cleaning and normalization"),
+        ("Non-IID partition", "10 clients; Dirichlet alpha = 0.5"),
+        ("Local binary MLP", "Benign vs Attack"),
+        ("Signal extraction", "Similarity, trust, temporal consistency"),
+        ("Online causal CCTRT", "Client-round anomaly score"),
+        ("Clean-reference calibration", "Z threshold + 2-round persistence"),
+        ("Client screening", "Accept or reject updates"),
+        ("Weighted FedAvg", "Accepted clients only"),
+        ("Global IDS model", "Validation and inference"),
+    ]
+    fig, ax = plt.subplots(figsize=(17, 4.2))
+    ax.set_xlim(0, 17)
+    ax.set_ylim(0, 4.2)
+    ax.axis("off")
+    x_positions = np.linspace(0.25, 15.25, len(stages))
+    y = 2.0
+    box_w, box_h = 1.45, 1.32
+    for i, ((title, detail), x) in enumerate(zip(stages, x_positions)):
+        box = FancyBboxPatch(
+            (x, y), box_w, box_h,
+            boxstyle="round,pad=0.06,rounding_size=0.08",
+            linewidth=1.1, edgecolor="black", facecolor="white"
+        )
+        ax.add_patch(box)
+        ax.text(x + box_w / 2, y + 0.88, title, ha="center", va="center",
+                fontsize=8.2, fontweight="bold", wrap=True)
+        ax.text(x + box_w / 2, y + 0.38, detail, ha="center", va="center",
+                fontsize=7.0, wrap=True)
+        if i < len(stages) - 1:
+            arrow = FancyArrowPatch(
+                (x + box_w + 0.03, y + box_h / 2),
+                (x_positions[i + 1] - 0.05, y + box_h / 2),
+                arrowstyle="-|>", mutation_scale=10, linewidth=1.0, color="black"
+            )
+            ax.add_patch(arrow)
+    ax.text(8.5, 3.72, "Implemented Federated IDS and Calibrated CCTRT Workflow",
+            ha="center", va="center", fontsize=13, fontweight="bold")
+    ax.text(8.5, 0.85,
+            "Each communication round: local updates → causal scoring → calibrated screening → accepted-only aggregation",
+            ha="center", va="center", fontsize=9)
+    save_figure(fig, "figure_0_methodology_overview")
 
 
 def plot_test_metrics(test_table: pd.DataFrame) -> None:
@@ -422,6 +483,7 @@ def plot_accepted_clients() -> None:
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
 
+    plot_methodology_overview()
     test_table = build_test_table()
     category_table = build_class_recall_table()
     detection_table = build_detection_table()
@@ -486,7 +548,7 @@ def main() -> int:
 
     print("Paper-ready tables and figures generated in:", OUT)
     print("Tables: 6 (CSV + Markdown)")
-    print("Figures:", "7" if roc_pr_created else "6 (ROC/PR pending refreshed test evaluations)", "(300-DPI PNG + PDF)")
+    print("Figures:", "8" if roc_pr_created else "7 (ROC/PR pending refreshed test evaluations)", "(300-DPI PNG + PDF)")
     print("No model training, calibration or test-set tuning was performed.")
     return 0
 
