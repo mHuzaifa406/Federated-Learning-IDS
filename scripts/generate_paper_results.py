@@ -147,9 +147,9 @@ def build_detection_table() -> pd.DataFrame:
         alert_rounds = active.loc[target_alerts, "Round"].astype(int).tolist()
         rejection_rounds = active.loc[target_rejections, "Round"].astype(int).tolist()
         honest_excluded = int(data["Honest_Excluded_Count"].fillna(0).sum())
-        honest_opportunities = (len(data) - int(data["Attack_Active"].astype(bool).sum()))
-        # Ten clients, with one target client during each active round.
-        honest_opportunities = 9 * len(active)
+        # The evaluator counts honest client-rounds across all 10 rounds,
+        # including the pre-attack warm-up rounds.
+        honest_opportunities = 9 * len(data.groupby("Round"))
         rows.append({
             "Scenario": label,
             "Attack onset round": onset,
